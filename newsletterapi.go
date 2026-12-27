@@ -20,13 +20,13 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
-	"net/mail"
 	"net/url"
 	"strings"
 	"time"
 
 	dbtable "github.com/SORNISITH/db-table"
 	guardapi "github.com/SORNISITH/guard-api"
+	"github.com/SORNISITH/kit"
 	"github.com/gin-gonic/gin"
 )
 
@@ -142,7 +142,7 @@ func (m *Module) link(step, token string) string {
 // Join [Public]: sends the confirm email, at most one in 10 minutes to an address; a confirmed address gets nothing.
 func (m *Module) Join(ctx context.Context, email string) error {
 	email = strings.ToLower(strings.TrimSpace(email))
-	if address, err := mail.ParseAddress(email); err != nil || address.Address != email || len(email) > 254 {
+	if _, err := kit.Email(email); err != nil {
 		return &Error{http.StatusBadRequest, "wrong email"}
 	}
 	at := time.Now().UnixMilli()
