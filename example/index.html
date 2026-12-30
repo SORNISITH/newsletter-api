@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>newsletter-api example</title>
+<style>
+body{margin:0;padding:1rem;font:16px/1.5 var(--nz-font,system-ui,sans-serif);background:var(--nz-bg,#f2f2f2);color:var(--nz-text,#222)}
+main{max-width:52rem;margin:auto;display:grid;gap:1rem}
+.bar{display:flex;justify-content:flex-end}
+.card{background:var(--nz-panel,#fff);border:var(--nz-border,1px solid #ccc);border-radius:var(--nz-round,0);padding:1rem;box-shadow:var(--nz-shadow,none)}
+button,input,select,textarea{font:inherit;padding:.4rem .6rem;border:1px solid var(--nz-line,#ccc);background:var(--nz-panel,#fff);color:var(--nz-text,#222);border-radius:var(--nz-round,0)}
+button{background:var(--nz-primary,#1f5fa8);color:var(--nz-on-primary,#fff);border-color:var(--nz-primary,#1f5fa8);cursor:pointer}
+textarea{width:100%;box-sizing:border-box}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:.3rem 0 0}
+.muted{color:var(--nz-muted,#636363)}
+.error{color:var(--nz-bad,#c0392b)}
+.mail{border-top:1px solid var(--nz-line,#ccc);padding:.6rem 0}
+</style>
+</head>
+<body>
+<main>
+<div class="bar">
+  <label>Theme <select onchange="location='/?theme='+this.value"><option value="">Default</option>{{range .Themes}}<option value="{{.Name}}" {{if eq .Name $.Theme.Name}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+</div>
+<h1>newsletter-api</h1>
+<p class="muted">Confirmed emails get each post. Emails are kept in the fake outbox below. One reader (<code>ann@example.com</code>) is already confirmed.</p>
+<form class="card" onsubmit="event.preventDefault();join()">
+  <h2>Join</h2>
+  <p><input name="email" placeholder="Email" required value="dara@example.com"> <button>Get confirmation email</button> <span id="joinMsg" class="muted"></span></p>
+</form>
+<div class="card">
+  <h2>Send a post <span id="count" class="muted"></span></h2>
+  <p><input name="id" required value="2026-12" style="width:8rem"> <input name="subject" required value="New in December" style="width:16rem"></p>
+  <p><textarea name="text" rows="3" required>Hello! Here is our December news.</textarea></p>
+  <button onclick="post()">Send to confirmed readers</button> <span id="postMsg" class="muted"></span>
+</div>
+<div class="card">
+  <h2>Fake mail outbox</h2>
+  <div id="outbox"></div>
+</div>
+</main>
+<script>
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]) }
+async function load() {
+  const c = await (await fetch('/api/newsletter')).json()
+  document.getElementById('count').textContent = '(' + c.confirmed + ' confirmed)'
+  const mails = await (await fetch('/demo/outbox')).json()
+  document.getElementById('outbox').innerHTML = mails.map(m => `<div class="mail"><b>${esc(m.subject)}</b> <span class="muted">to ${esc(m.to)}</span><pre>${esc(m.text)}</pre></div>`).join('') || '<p class="muted">No emails yet.</p>'
+}
+async function join() {
+  const email = document.querySelector('input[name=email]').value
+  const res = await fetch('/api/newsletter', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email})})
+  const body = await res.json()
+  const msg = document.getElementById('joinMsg')
+  msg.textContent = res.ok ? body.message : (body.error || 'Error')
+  msg.className = res.ok ? 'muted' : 'error'
+  load()
+}
+async function post() {
+  const body = {
+    ID: document.querySelector('input[name=id]').value,
+    Subject: document.querySelector('input[name=subject]').value,
+    Text: document.querySelector('textarea[name=text]').value
+  }
+  const res = await fetch('/demo/post', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})
+  const out = await res.json()
+  const msg = document.getElementById('postMsg')
+  msg.textContent = res.ok ? 'Sent ' + out.sent + ' email(s).' : (out.error || 'Error')
+  msg.className = res.ok ? 'muted' : 'error'
+  load()
+}
+load()
+</script>
+</body>
+</html>
