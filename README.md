@@ -1,5 +1,7 @@
 # newsletter-api: Newsletter with confirmed emails
 
+**[Example](https://sornisith.github.io/example/newsletter-api)**
+
 Visitors leave their email and confirm it with a link, then your posts reach them. Every email has a link to stop. Works with SQLite, PostgreSQL and MySQL.
 
 ## Configuration
